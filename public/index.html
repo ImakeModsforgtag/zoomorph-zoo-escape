@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>ZOOMORPH: Zoo Escape</title>
+  <meta name="description" content="Steal a hot dog, transform into zoo animals with a camouflage gun and escape. Browser VR + PC multiplayer game.">
+  <meta name="theme-color" content="#ff6f00">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌭</text></svg>">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="importmap">
+  { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <div id="loading">
+    <div class="logo">🌭 ZOOMORPH</div>
+    <div class="sub">ZOO ESCAPE</div>
+    <div class="bar"><div id="loadbar"></div></div>
+    <div id="loadtext">Building the zoo...</div>
+  </div>
+
+  <!-- ================= MENUS ================= -->
+  <div id="ui">
+    <section id="menu" class="screen">
+      <div class="title-wrap">
+        <h1 class="game-title"><span>ZOO</span><span class="m">MORPH</span></h1>
+        <div class="tagline">ZOO ESCAPE <span class="dog">🌭</span> Steal. Transform. <b>Act natural.</b></div>
+      </div>
+      <div class="name-row"><label>Your name</label><input id="name" maxlength="16" placeholder="Hot Dog Bandit"></div>
+      <div class="menu-buttons">
+        <button class="big primary" data-go="play-screen">▶ PLAY</button>
+        <button class="big secondary" data-go="mp-screen">🌐 MULTIPLAYER</button>
+        <div class="grid2">
+          <button data-go="modes-screen">🎮 Game Modes</button>
+          <button data-go="collection-screen">🐾 Animal Collection</button>
+          <button data-go="customize-screen">🎩 Customize</button>
+          <button data-go="achievements-screen">🏅 Achievements</button>
+          <button data-go="leaderboard-screen">🏆 Leaderboard</button>
+          <button data-go="settings-screen">⚙️ Settings</button>
+        </div>
+        <button class="small" data-go="credits-screen">Credits</button>
+      </div>
+      <div id="vr-note" class="note"></div>
+    </section>
+
+    <section id="play-screen" class="screen hidden">
+      <h2>Choose a Mode</h2>
+      <div id="mode-cards" class="cards"></div>
+      <button class="back" data-go="menu">← Back</button>
+    </section>
+
+    <section id="mp-screen" class="screen hidden">
+      <h2>🌐 Multiplayer</h2>
+      <div id="mp-join" class="panel">
+        <div class="row"><label>Mode</label><select id="mp-mode"></select><button id="btn-create" class="primary">Create Room</button></div>
+        <div class="or">or join a friend</div>
+        <div class="row"><input id="join-code" maxlength="4" placeholder="CODE" class="code-input"><button id="btn-join" class="secondary">Join Room</button></div>
+        <div id="mp-status" class="status"></div>
+      </div>
+      <div id="mp-lobby" class="panel hidden">
+        <div class="room-code-label">ROOM CODE</div>
+        <div id="room-code" class="room-code">----</div>
+        <div class="row center"><button id="btn-copy">📋 Copy invite link</button></div>
+        <div class="row"><label>Mode</label><select id="lobby-mode"></select></div>
+        <div id="lobby-mode-desc" class="note"></div>
+        <ul id="player-list"></ul>
+        <div class="row center"><button id="btn-start" class="primary big">START ROUND</button></div>
+        <div id="lobby-wait" class="note">Waiting for the host to start...</div>
+        <div class="row center"><button id="btn-leave" class="small">Leave room</button></div>
+      </div>
+      <button class="back" data-go="menu">← Back</button>
+    </section>
+
+    <section id="modes-screen" class="screen hidden">
+      <h2>🎮 Game Modes</h2>
+      <div id="modes-info" class="cards info"></div>
+      <button class="back" data-go="menu">← Back</button>
+    </section>
+
+    <section id="collection-screen" class="screen hidden">
+      <h2>🐾 Animal Collection</h2>
+      <p class="note">Shoot an animal with the camouflage gun to collect it. Two secret forms are hidden in the zoo...</p>
+      <div id="collection" class="collection"></div>
+      <button class="back" data-go="menu">← Back</button>
+    </section>
+
+    <section id="customize-screen" class="screen hidden">
+      <h2>🎩 Customize</h2>
+      <p class="note">Unlock hats and skins with golden hot dogs found around the zoo. You have <b id="gold-count">0</b> 🌭✨</p>
+      <h3>Hats</h3><div id="hats" class="chips"></div>
+      <h3>Skins</h3><div id="skins" class="chips"></div>
+      <button class="back" data-go="back">← Back</button>
+    </section>
+
+    <section id="achievements-screen" class="screen hidden">
+      <h2>🏅 Achievements</h2>
+      <div id="achievements" class="ach-list"></div>
+      <button class="back" data-go="menu">← Back</button>
+    </section>
+
+    <section id="leaderboard-screen" class="screen hidden">
+      <h2>🏆 Leaderboard</h2>
+      <div class="tabs" id="lb-tabs"></div>
+      <table id="lb-table"></table>
+      <div id="lb-best" class="note"></div>
+      <button class="back" data-go="menu">← Back</button>
+    </section>
+
+    <section id="settings-screen" class="screen hidden">
+      <h2>⚙️ Settings</h2>
+      <div class="panel settings">
+        <div class="row"><label>Graphics quality</label><select id="set-quality"><option value="auto">Auto</option><option value="low">Low (Quest / laptops)</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+        <div class="row"><label>Shadows</label><input type="checkbox" id="set-shadows"></div>
+        <div class="row"><label>Render scale <span id="v-scale"></span></label><input type="range" id="set-scale" min="0.5" max="1.5" step="0.1"></div>
+        <div class="row"><label>Field of view <span id="v-fov"></span></label><input type="range" id="set-fov" min="60" max="100" step="1"></div>
+        <div class="row"><label>Mouse sensitivity <span id="v-sens"></span></label><input type="range" id="set-sens" min="0.2" max="3" step="0.1"></div>
+        <div class="row"><label>Invert mouse Y</label><input type="checkbox" id="set-invert"></div>
+        <div class="row"><label>Master volume <span id="v-vol"></span></label><input type="range" id="set-vol" min="0" max="1" step="0.05"></div>
+        <div class="row"><label>Music volume <span id="v-music"></span></label><input type="range" id="set-music" min="0" max="1" step="0.05"></div>
+        <div class="row"><label>Frank's voice (speech synthesis)</label><input type="checkbox" id="set-voice"></div>
+        <div class="row"><label>VR snap turn angle</label><select id="set-snap"><option value="0">Smooth</option><option value="30">30°</option><option value="45">45°</option></select></div>
+        <p class="note">Quality changes to grass, trees and animal count apply after reloading the page.</p>
+      </div>
+      <button class="back" data-go="back">← Back</button>
+    </section>
+
+    <section id="credits-screen" class="screen hidden">
+      <h2>Credits</h2>
+      <div class="panel credits">
+        <p><b>ZOOMORPH: Zoo Escape</b></p>
+        <p>Game design, code, 3D models, textures, music and sound effects are all generated procedurally in code for this project. No third party art or audio files are used.</p>
+        <p>Built with <b>Three.js</b> (MIT), <b>Socket.IO</b> (MIT), <b>Express</b> (MIT) and the browser's <b>WebXR</b>, <b>Web Audio</b> and <b>Web Speech</b> APIs.</p>
+        <p>Movement inspired by the hand-based locomotion popularized by Gorilla Tag.</p>
+        <p>No hot dogs were harmed. Several were stolen.</p>
+      </div>
+      <button class="back" data-go="menu">← Back</button>
+    </section>
+
+    <section id="pause" class="screen hidden">
+      <h2>Paused</h2>
+      <div class="menu-buttons">
+        <button class="big primary" id="btn-resume">▶ Resume</button>
+        <button data-go="settings-screen">⚙️ Settings</button>
+        <button data-go="customize-screen">🎩 Customize</button>
+        <button id="btn-help">❓ Controls</button>
+        <button id="btn-quit" class="danger">Quit to menu</button>
+      </div>
+    </section>
+
+    <section id="end" class="screen hidden">
+      <h2 id="end-title">ESCAPED!</h2>
+      <p id="end-reason"></p>
+      <table id="end-stats"></table>
+      <div class="menu-buttons">
+        <button class="big primary" id="btn-again">Play again</button>
+        <button id="btn-lobby" class="secondary hidden">Back to lobby</button>
+        <button id="btn-menu">Main menu</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="crosshair"><div></div></div>
+    <div id="scan-label"></div>
+    <div id="animal-card"><div id="hud-icon">🧍</div><div><div id="hud-animal">Human</div><div id="hud-ability"></div></div></div>
+    <div id="top-center"><div id="hud-timer">0:00</div><div id="hud-objective"></div></div>
+    <div id="meters">
+      <div class="meter"><div class="mlabel">🐾 ANIMAL ACT <span id="nat-val"></span></div><div class="mbar"><div id="nat-bar"></div></div><div id="nat-reason" class="mreason"></div></div>
+      <div class="meter"><div class="mlabel">👁️ FRANK'S SUSPICION <span id="sus-val"></span></div><div class="mbar sus"><div id="sus-bar"></div></div><div id="sus-state" class="mreason"></div></div>
+    </div>
+    <div id="hotdog-box"><span id="hd-icon">🌭</span> × <span id="hd-count">0</span><div id="hd-status" class="mreason"></div></div>
+    <div id="gun-box"><div id="ammo"></div><div class="mbar"><div id="cd-bar"></div></div><div id="gun-status" class="mreason">CAMO GUN</div></div>
+    <div id="banner"></div>
+    <div id="subtitle"></div>
+    <div id="toasts"></div>
+    <div id="help" class="hidden">
+      <b>CONTROLS (PC)</b><br>
+      WASD move (your arms push the ground!) · Mouse look · Space jump · Shift sprint<br>
+      Left click shoot camo gun · E interact / animal ability · C animal stance (crouch, shell, one leg, slide, submerge)<br>
+      Q throw hot dog · R reload · V third person · F emote · H toggle help · Esc pause<br>
+      Walk into climbable things while holding W to climb. Monkeys: Space near a branch while in the air to swing.<br>
+      <b>VR</b>: swing your arms against the ground and walls to move · Grip to hold on · Right trigger shoot · Left trigger throw · A interact/ability · B (hold) stance · X reload · Right stick turn
+    </div>
+    <div id="lockhint" class="hidden">Click to play</div>
+  </div>
+  <div id="flash"></div>
+  <div id="blind" class="hidden"><div>🙈 COUNTING... <span id="blind-n">20</span></div></div>
+  <button id="vr-btn" class="hidden">🥽 ENTER VR</button>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

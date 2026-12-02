@@ -1,0 +1,24 @@
+{
+  "name": "zoomorph-zoo-escape",
+  "version": "1.0.0",
+  "description": "ZOOMORPH: Zoo Escape - a browser based VR + PC multiplayer animal camouflage game (Three.js, WebXR, Socket.IO)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node test/multiplayer-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  },
+  "license": "MIT"
+}
